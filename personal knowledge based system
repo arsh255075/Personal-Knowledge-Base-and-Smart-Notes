@@ -1,0 +1,417 @@
+import java.util.*;
+import java.io.*;
+
+public class notesProject {
+
+    static ArrayList<Note> notes = new ArrayList<Note>();
+    static Scanner sc = new Scanner(System.in);
+
+    // Note Class
+    static class Note {
+
+        static int nextId = 1;
+
+        int id;
+        String title;
+        String content;
+        String category;
+        ArrayList<String> tags;
+        ArrayList<String> history;
+        int views;
+
+        Note(String title, String content, String category,
+             ArrayList<String> tags) {
+
+            this.id = nextId++;
+            this.title = title;
+            this.content = content;
+            this.category = category;
+            this.tags = tags;
+            this.history = new ArrayList<String>();
+            this.views = 0;
+        }
+
+        // Display output
+        void display() {
+            System.out.println("\nID: " + id);
+            System.out.println("Title: " + title);
+            System.out.println("Category: " + category);
+            System.out.println("Content: " + content);
+            System.out.println("Tags: " + tags);
+            System.out.println("Views: " + views);
+        }
+    }
+
+    // Input Validation
+    static int getIntegerInput() {
+
+        while (!sc.hasNextInt()) {
+            System.out.println("Please enter a valid number!");
+            sc.next();
+        }
+
+        int number = sc.nextInt();
+        sc.nextLine();
+
+        return number;
+    }
+
+    public static void main(String[] args) throws IOException {
+
+        int choice = 0;
+
+        do {
+            System.out.println("\n===== PERSONAL KNOWLEDGE BASE =====");
+            System.out.println("1. Create Note");
+            System.out.println("2. View All Notes");
+            System.out.println("3. Search Notes by Keyword");
+            System.out.println("4. Find Related Notes");
+            System.out.println("5. Edit Note");
+            System.out.println("6. View Edit History");
+            System.out.println("7. Export Note");
+            System.out.println("8. Frequently Used Notes");
+            System.out.println("9. Search Note by ID");
+            System.out.println("10. Exit");
+
+            System.out.print("Enter choice: ");
+            choice = getIntegerInput();
+
+            if (choice == 1) {
+                createNote();
+            }
+            else if (choice == 2) {
+                viewAllNotes();
+            }
+            else if (choice == 3) {
+                searchNotes();
+            }
+            else if (choice == 4) {
+                findRelatedNotes();
+            }
+            else if (choice == 5) {
+                editNote();
+            }
+            else if (choice == 6) {
+                viewHistory();
+            }
+            else if (choice == 7) {
+                exportNote();
+            }
+            else if (choice == 8) {
+                frequentlyUsed();
+            }
+            else if (choice == 9) {
+                searchNoteById();
+            }
+            else if (choice == 10) {
+                System.out.println("Exiting program...");
+            }
+            else {
+                System.out.println("Invalid choice!");
+            }
+
+        } while (choice != 10);
+    }
+
+    // method to create note
+    static void createNote() {
+
+        System.out.print("Enter title: ");
+        String title = sc.nextLine();
+
+        System.out.print("Enter content: ");
+        String content = sc.nextLine();
+
+        System.out.print("Enter category: ");
+        String category = sc.nextLine();
+
+        System.out.print("Enter tags (comma separated): ");
+        String tagInput = sc.nextLine();
+
+        String[] tagArray = tagInput.split(",");
+        ArrayList<String> tags = new ArrayList<String>();
+
+        for (int i = 0; i < tagArray.length; i++) {
+
+            String tag = tagArray[i].trim().toLowerCase();
+
+            if (!tags.contains(tag) && !tag.isEmpty()) {
+                tags.add(tag);
+            }
+        }
+
+        Note n = new Note(title, content, category, tags);
+
+        notes.add(n);
+
+        System.out.println("Note created successfully!");
+        System.out.println("Note ID: " + n.id);
+    }
+
+    // method to view all notes
+    static void viewAllNotes() {
+
+        if (notes.size() == 0) {
+            System.out.println("No notes available.");
+            return;
+        }
+
+        for (int i = 0; i < notes.size(); i++) {
+            notes.get(i).display();
+        }
+    }
+
+    // method to find note by ID
+    static Note findNoteById(int id) {
+
+        for (int i = 0; i < notes.size(); i++) {
+
+            if (notes.get(i).id == id) {
+                return notes.get(i);
+            }
+        }
+
+        return null;
+    }
+
+    // method to search note by ID
+    static void searchNoteById() {
+
+        System.out.print("Enter Note ID: ");
+        int id = getIntegerInput();
+
+        Note n = findNoteById(id);
+
+        if (n != null) {
+            n.views++;
+            System.out.println("\nNote Found!");
+            n.display();
+        }
+        else {
+            System.out.println("Note with ID " + id + " not found.");
+        }
+    }
+
+    // method to search notes by keyword
+    static void searchNotes() {
+
+        System.out.print("Enter keyword to search: ");
+        String keyword = sc.nextLine().toLowerCase();
+
+        boolean found = false;
+
+        for (int i = 0; i < notes.size(); i++) {
+
+            Note n = notes.get(i);
+
+            if (n.title.toLowerCase().contains(keyword)
+                || n.content.toLowerCase().contains(keyword)
+                || n.category.toLowerCase().contains(keyword)) {
+
+                n.views++;
+                n.display();
+                found = true;
+            }
+            else {
+
+                for (int j = 0; j < n.tags.size(); j++) {
+
+                    if (n.tags.get(j).toLowerCase().contains(keyword)) {
+                        n.views++;
+                        n.display();
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!found) {
+            System.out.println("No matching notes found.");
+        }
+    }
+
+    // Find Related Notes using Tags
+    static void findRelatedNotes() {
+
+        System.out.print("Enter Note ID: ");
+        int id = getIntegerInput();
+
+        Note selected = findNoteById(id);
+
+        if (selected == null) {
+            System.out.println("Note not found.");
+            return;
+        }
+
+        System.out.println("\nRelated Notes:");
+
+        boolean found = false;
+
+        for (int i = 0; i < notes.size(); i++) {
+
+            Note n = notes.get(i);
+
+            if (n.id != selected.id) {
+
+                HashSet<String> sharedTags = new HashSet<String>();
+
+                for (int j = 0; j < selected.tags.size(); j++) {
+
+                    if (n.tags.contains(selected.tags.get(j))) {
+                        sharedTags.add(selected.tags.get(j));
+                    }
+                }
+
+                if (sharedTags.size() > 0) {
+                    System.out.println("\nRelated Note:");
+                    n.display();
+                    System.out.println("Shared Tags: " + sharedTags);
+                    found = true;
+                }
+            }
+        }
+
+        if (!found) {
+            System.out.println("No related notes found.");
+        }
+    }
+
+    // Edit Note
+    static void editNote() {
+
+        System.out.print("Enter Note ID to edit: ");
+        int id = getIntegerInput();
+
+        Note n = findNoteById(id);
+
+        if (n == null) {
+            System.out.println("Note not found.");
+            return;
+        }
+
+        // Save old version in history
+        String oldVersion =
+            "Title: " + n.title +
+            "\nContent: " + n.content +
+            "\nCategory: " + n.category +
+            "\nTags: " + n.tags;
+
+        n.history.add(oldVersion);
+
+        System.out.print("Enter new title: ");
+        n.title = sc.nextLine();
+
+        System.out.print("Enter new content: ");
+        n.content = sc.nextLine();
+
+        System.out.print("Enter new category: ");
+        n.category = sc.nextLine();
+
+        System.out.print("Enter new tags (comma separated): ");
+        String tagInput = sc.nextLine();
+
+        String[] tagArray = tagInput.split(",");
+        ArrayList<String> tags = new ArrayList<String>();
+
+        for (int i = 0; i < tagArray.length; i++) {
+
+            String tag = tagArray[i].trim().toLowerCase();
+
+            if (!tags.contains(tag) && !tag.isEmpty()) {
+                tags.add(tag);
+            }
+        }
+
+        n.tags = tags;
+
+        System.out.println("Note updated successfully!");
+    }
+
+    // View Edit History
+    static void viewHistory() {
+
+        System.out.print("Enter Note ID: ");
+        int id = getIntegerInput();
+
+        Note n = findNoteById(id);
+
+        if (n == null) {
+            System.out.println("Note not found.");
+            return;
+        }
+
+        if (n.history.size() == 0) {
+            System.out.println("No edit history available.");
+            return;
+        }
+
+        System.out.println("\n===== EDIT HISTORY =====");
+
+        for (int i = 0; i < n.history.size(); i++) {
+
+            System.out.println("\nVersion " + (i + 1));
+            System.out.println(n.history.get(i));
+        }
+    }
+
+    // Export Note to Text File
+    static void exportNote() throws IOException {
+
+        System.out.print("Enter Note ID to export: ");
+        int id = getIntegerInput();
+
+        Note n = findNoteById(id);
+
+        if (n == null) {
+            System.out.println("Note not found.");
+            return;
+        }
+
+        FileWriter fw = new FileWriter("Note_" + n.id + ".txt");
+
+        fw.write("ID: " + n.id + "\n");
+        fw.write("Title: " + n.title + "\n");
+        fw.write("Category: " + n.category + "\n");
+        fw.write("Content: " + n.content + "\n");
+        fw.write("Tags: " + n.tags + "\n");
+        fw.write("Views: " + n.views + "\n");
+
+        fw.close();
+
+        System.out.println("Note exported successfully!");
+        System.out.println("File name: Note_" + n.id + ".txt");
+    }
+
+    // Frequently Used Notes
+    static void frequentlyUsed() {
+
+        if (notes.size() == 0) {
+            System.out.println("No notes available.");
+            return;
+        }
+
+        ArrayList<Note> sorted = new ArrayList<Note>(notes);
+
+        // Bubble Sort by views in descending order
+        for (int i = 0; i < sorted.size() - 1; i++) {
+
+            for (int j = 0; j < sorted.size() - i - 1; j++) {
+
+                if (sorted.get(j).views < sorted.get(j + 1).views) {
+
+                    Note temp = sorted.get(j);
+
+                    sorted.set(j, sorted.get(j + 1));
+                    sorted.set(j + 1, temp);
+                }
+            }
+        }
+
+        System.out.println("\n===== FREQUENTLY USED NOTES =====");
+
+        for (int i = 0; i < sorted.size(); i++) {
+            sorted.get(i).display();
+        }
+    }
+}
